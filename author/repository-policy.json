@@ -1,0 +1,18 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "PreservePublishedTypePackages",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": [
+        "codeartifact:DeletePackage",
+        "codeartifact:DeletePackageVersions",
+        "codeartifact:DisposePackageVersions",
+        "codeartifact:CopyPackageVersions",
+        "codeartifact:DeleteRepository"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
