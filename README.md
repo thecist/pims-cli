@@ -16,7 +16,7 @@ After `npm run build`, invoke `node dist/cli.js` directly or use `npm run pims -
 
 ## Install on a host
 
-Only manifests signed for data type API 2.0.0 are accepted. The commands below assume unpublished 2.0.0 test bundles are present in the illustrated directories. Use a fresh installation directory and retain any previous installation separately. Install the host's locked dependencies first. Pass the host checkout, the destination, then one or more independent pin and bundle pairs.
+Only manifests signed for data type API 2.0.0 are accepted. The commands below assume the verified Duration and TagSet 2.0.0 downloads are present. Keep test builds under separate pins even when the package versions match. Use a fresh installation directory and retain any previous installation separately. Install the host's locked dependencies first. Pass the host checkout, the destination, then one or more independent pin and bundle pairs.
 
 ```sh
 npm --prefix ../PIMS ci --ignore-scripts
