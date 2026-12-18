@@ -35,13 +35,12 @@ export function rotate(identity: Identity, key: KeyObject, next: KeyObject, useR
 }
 
 export function signRelease(name: string, version: string, archive: Buffer, identity: Identity,
-                            key: KeyObject, apiVersion: '1.0.0' | '2.0.0' = '1.0.0') {
-  if (!['1.0.0', '2.0.0'].includes(apiVersion)) throw new Error('Unsupported type API.');
+                            key: KeyObject) {
   const { id, current } = authority(identity);
   if (!current.equals(createPublicKey(key))) throw new Error('Wrong signing key.');
   const digest = sha256(archive);
   const manifest = encode({
-    format: 'pims.datatype.v1', apiVersion, name, version, id, digest, identity
+    format: 'pims.datatype.v1', apiVersion: '2.0.0', name, version, id, digest, identity
   });
   const bundle: Bundle = {
     'package.tgz': archive,

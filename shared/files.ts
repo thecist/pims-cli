@@ -16,7 +16,7 @@ export function selectNames(target?: string): readonly Name[] {
 export function versionArgument(): string {
   const version = process.argv[2];
   if (!version || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
-    throw new Error('Supply an exact release version, e.g. 1.0.0.');
+    throw new Error('Supply an exact release version, e.g. 2.0.0.');
   }
   return version;
 }

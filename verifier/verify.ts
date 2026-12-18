@@ -13,17 +13,16 @@ export async function verify(runChecks: boolean) {
   const verified = selectNames(process.argv[4]).map(name => {
     const pin = readPin(name, version);
     const bundle = readBundle(join(root, name, version));
-    const api = verifyRelease(name, pin, bundle);
-    return { name, archive: bundle['package.tgz'], pin, api };
+    verifyRelease(name, pin, bundle);
+    return { name, archive: bundle['package.tgz'], pin };
   });
 
   if (!runChecks) {
     for (const { name, pin } of verified) console.log('Verified', name, version, pin.digest);
     return;
   }
-  for (const { name, archive, pin, api } of verified) {
-    const checks = api === '2.0.0' ? 'checks-v2.js' : 'checks.js';
-    const { exercise } = await import(pathToFileURL(resolve('dist/test', checks)).href);
+  for (const { name, archive, pin } of verified) {
+    const { exercise } = await import(pathToFileURL(resolve('dist/test/checks.js')).href);
     const directory = mkdtempSync(join(tmpdir(), 'pims-verify-'));
     try {
       const read = (file: string) => execFileSync('tar', ['-xOf', '-', 'package/' + file], {
