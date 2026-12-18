@@ -5,7 +5,7 @@ import { install } from './installer.js';
 
 const help = [
   'pims [--project DIR] identity init | rotate NAME | recover NAME',
-  'pims [--project DIR] release VERSION [NAME]',
+  'pims [--project DIR] release VERSION [NAME] [--api 1.0.0|2.0.0]',
   'pims [--project DIR] verify VERSION [BUNDLE_ROOT] [NAME]',
   'pims [--project DIR] exercise VERSION [BUNDLE_ROOT] [NAME]',
   'pims [--project DIR] fetch:aws VERSION [NAME]',
