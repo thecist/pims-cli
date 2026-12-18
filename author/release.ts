@@ -1,6 +1,6 @@
 import { project } from '../shared/project.js';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { authority, type Identity } from '../shared/trust.js';
@@ -8,7 +8,7 @@ import { selectNames, saveBundle, versionArgument, type Name } from '../shared/f
 import { signRelease } from './crypto.js';
 import { loadKey } from './keys.js';
 
-function pack(name: Name, version: string): Buffer {
+function pack(name: Name, version: string, api: string): Buffer {
   const npm = process.env.npm_execpath;
   if (!npm) throw new Error('Run via npm run pims -- release.');
   const directory = mkdtempSync(join(tmpdir(), 'pims-pack-'));
@@ -18,7 +18,17 @@ function pack(name: Name, version: string): Buffer {
       exports: './index.js', types: './index.d.ts'
     };
     writeFileSync(join(directory, 'package.json'), JSON.stringify(metadata, null, 2) + '\n');
-    for (const ext of ['.js', '.d.ts']) {
+    if (api === '2.0.0') {
+      const folder = join('dist', 'api2', name);
+      const files = readdirSync(folder, { withFileTypes: true });
+      for (const entry of files) {
+        if (!entry.isFile() || !/^[\w-]+\.(js|d\.ts)$/.test(entry.name)) throw Error('Unexpected API 2 file.');
+        copyFileSync(join(folder, entry.name), join(directory, entry.name));
+      }
+      if (!['index.js', 'index.d.ts'].every(file => existsSync(join(directory, file)))) {
+        throw Error('Missing API 2 entry point or declarations.');
+      }
+    } else for (const ext of ['.js', '.d.ts']) {
       copyFileSync(join('dist', 'types', name + ext), join(directory, 'index' + ext));
       copyFileSync(join('dist', 'types', 'contract' + ext), join(directory, 'contract' + ext));
     }
@@ -32,10 +42,13 @@ function pack(name: Name, version: string): Buffer {
 }
 
 const version = versionArgument();
-for (const name of selectNames(process.argv[3])) {
+const args = process.argv.slice(3);
+const api = args.at(-2) === '--api' ? args.splice(-2)[1] : '1.0.0';
+if ((api !== '1.0.0' && api !== '2.0.0') || args.length > 1) throw Error('Expected [NAME] [--api 1.0.0|2.0.0].');
+for (const name of selectNames(args[0])) {
   const identity: Identity = JSON.parse(readFileSync(join('identities', name + '.json'), 'utf8'));
   const key = loadKey(authority(identity).current);
-  const { pin, bundle } = signRelease(name, version, pack(name, version), identity, key);
+  const { pin, bundle } = signRelease(name, version, pack(name, version, api), identity, key, api);
   mkdirSync(join('pins', name), { recursive: true });
   const lock = join('pins', name, version + '.json');
   const encoded = JSON.stringify(pin, null, 2) + '\n';

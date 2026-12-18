@@ -37,11 +37,13 @@ npm run pims -- --project ../pims-types verify 1.0.0 downloads
 npm run pims -- --project ../pims-types exercise 1.0.0 downloads
 ```
 
-`verify` checks identity history, manifest and archive digests, version and detached signature without running package code. `exercise` additionally runs the collection's compiled `dist/test/checks.js` and the selected package in Node with the invoking user's permissions. Use it only for trusted code and pins. It requires `tar`.
+`verify` checks identity history, manifest and archive digests, version and detached signature without running package code. `exercise` additionally runs the selected package and the collection's compiled checks in Node with the invoking user's permissions. The signed API version selects `dist/test/checks.js` for 1.0.0 or `dist/test/checks-v2.js` for 2.0.0. Use it only for trusted code and pins. It requires `tar`.
 
 To retrieve the original bundles, use `npm run pims -- --project ../pims-types fetch:aws 1.0.0`. Registry commands require AWS CLI v2 and a signed-in profile from the collection config. Fetch uses one exact published revision and verifies all three assets before saving them under `downloads/`. The CLI never installs a new version automatically.
 
 ### Authoring and publishing
+
+The package version and signed interface version are independent. The default remains API 1.0.0 with the existing `dist/types` layout. For a collection targeting API 2, the release syntax is `release VERSION [NAME] --api 2.0.0`. Prepare a flat, self-contained ESM directory at `dist/api2/NAME` containing `index.js`, `index.d.ts` and any sibling JavaScript and declaration files. The host must support the selected interface. Keep prior versions and pins available. Signing writes a release to the collection and publication remains a separate step.
 
 The Windows signing provider uses user-scoped DPAPI under `%LOCALAPPDATA%\PIMS\keys`. Keep separate recovery backups. `identity init` creates missing public identities and keys. `identity rotate NAME` and `identity recover NAME` change signing authority for future releases. Invoke each as a project command only when intended.
 

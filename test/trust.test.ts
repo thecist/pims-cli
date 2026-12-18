@@ -13,6 +13,15 @@ const identity = createIdentity(signing, recovery);
 const archive = Buffer.from('test archive');
 const { pin, bundle } = signRelease('duration', '1.0.0', archive, identity, signing);
 
+test('the signed API version is independent of the package version', () => {
+  const other = signRelease('duration', '1.0.0', archive, identity, signing, '2.0.0');
+  assert.equal(verifyRelease('duration', pin, bundle), '1.0.0');
+  assert.equal(verifyRelease('duration', other.pin, other.bundle), '2.0.0');
+  assert.equal(pin.digest, other.pin.digest);
+  assert.notEqual(pin.manifestDigest, other.pin.manifestDigest);
+  assert.throws(() => verifyRelease('duration', pin, other.bundle), /Manifest differs/);
+});
+
 test('an independently pinned release survives redistribution and detects substituted bytes', () => {
   verifyRelease('duration', pin, bundle);
   assert.throws(() => verifyRelease('duration', pin, {
