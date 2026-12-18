@@ -11,15 +11,18 @@ const signing = newKey();
 const recovery = newKey();
 const identity = createIdentity(signing, recovery);
 const archive = Buffer.from('test archive');
-const { pin, bundle } = signRelease('duration', '1.0.0', archive, identity, signing);
+const { pin, bundle } = signRelease('duration', '2.0.0', archive, identity, signing);
 
-test('the signed API version is independent of the package version', () => {
-  const other = signRelease('duration', '1.0.0', archive, identity, signing, '2.0.0');
-  assert.equal(verifyRelease('duration', pin, bundle), '1.0.0');
-  assert.equal(verifyRelease('duration', other.pin, other.bundle), '2.0.0');
-  assert.equal(pin.digest, other.pin.digest);
-  assert.notEqual(pin.manifestDigest, other.pin.manifestDigest);
-  assert.throws(() => verifyRelease('duration', pin, other.bundle), /Manifest differs/);
+test('only the API 2 contract is accepted, independently of package version', () => {
+  const next = signRelease('duration', '2.1.0', archive, identity, signing);
+  verifyRelease('duration', next.pin, next.bundle);
+  const manifest = JSON.parse(next.bundle['manifest.json'].toString('utf8'));
+  assert.equal(manifest.apiVersion, '2.0.0');
+  for (const apiVersion of ['1.0.0', '3.0.0']) {
+    const bytes = encode({ ...manifest, apiVersion });
+    const altered = { ...next.bundle, 'manifest.json': bytes, 'manifest.sig': sign(null, bytes, signing) };
+    assert.throws(() => verifyRelease('duration', { ...next.pin, manifestDigest: sha256(bytes) }, altered), /contract/);
+  }
 });
 
 test('an independently pinned release survives redistribution and detects substituted bytes', () => {
@@ -35,7 +38,7 @@ test('an independently pinned release survives redistribution and detects substi
   }), /release signature/);
   assert.throws(() => verifyRelease('tag-set', pin, bundle), /Unexpected package/);
   assert.throws(() => verifyRelease('duration', { ...pin, version: '1.1.0' }, bundle), /version/);
-  const replacement = signRelease('duration', '1.0.0', Buffer.from('new'), identity, signing);
+  const replacement = signRelease('duration', '2.0.0', Buffer.from('new'), identity, signing);
   assert.throws(() => verifyRelease('duration', pin, replacement.bundle), /Manifest differs/);
 });
 
@@ -43,7 +46,7 @@ test('a copied name or ID does not grant release authority', () => {
   const stranger = newKey();
   const other = createIdentity(stranger, newKey());
   assert.notEqual(authority(createIdentity(signing, recovery)).id, pin.id);
-  assert.throws(() => signRelease('duration', '1.0.0', archive, identity, stranger), /Wrong signing key/);
+  assert.throws(() => signRelease('duration', '2.0.0', archive, identity, stranger), /Wrong signing key/);
   const manifest = JSON.parse(bundle['manifest.json'].toString());
   manifest.identity = other;
   const bytes = encode(manifest);

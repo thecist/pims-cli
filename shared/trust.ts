@@ -79,7 +79,7 @@ export function verifyRelease(name: string | undefined, pin: Pin, bundle: Bundle
   if (sha256(bytes) !== pin.manifestDigest) throw new Error('Manifest differs from pin.');
   const manifest = JSON.parse(bytes.toString('utf8'));
   if (!encode(manifest).equals(bytes) || manifest.format !== 'pims.datatype.v1' ||
-      !['1.0.0', '2.0.0'].includes(manifest.apiVersion) || typeof manifest.name !== 'string' || !manifest.name.trim() ||
+      manifest.apiVersion !== '2.0.0' || typeof manifest.name !== 'string' || !manifest.name.trim() ||
       (name !== undefined && manifest.name !== name) || manifest.version !== pin.version) {
     throw new Error('Unexpected package, version or contract.');
   }
@@ -89,5 +89,4 @@ export function verifyRelease(name: string | undefined, pin: Pin, bundle: Bundle
   if (manifest.digest !== pin.digest || sha256(bundle['package.tgz']) !== pin.digest) {
     throw new Error('Archive digest mismatch.');
   }
-  return manifest.apiVersion as '1.0.0' | '2.0.0';
 }
