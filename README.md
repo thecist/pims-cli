@@ -14,7 +14,29 @@ npm run pims -- --help
 
 After `npm run build`, invoke `node dist/cli.js` directly or use `npm run pims --`. A project command defaults to the current directory. `--project DIR` sets the root for all subsequent paths. Examples below use sibling checkouts of [pims-types](https://github.com/thecist/pims-types) and [PIMS](https://github.com/thecist/PIMS).
 
-## Install on a host
+## Install from GitHub Releases
+
+Duration and TagSet are available in the [public 2.0.0 release](https://github.com/thecist/pims-types/releases/tag/v2.0.0). No AWS profile, GitHub token or type compilation is required. Start in the built CLI checkout. If you already have trusted host and collection checkouts, skip the clones.
+
+```sh
+git clone https://github.com/thecist/PIMS.git ../PIMS
+git clone --branch v2.0.0 --depth 1 https://github.com/thecist/pims-types.git ../pims-types
+npm --prefix ../PIMS ci --ignore-scripts
+npm run pims -- --project ../pims-types install ../PIMS duration@2.0.0 tag-set@2.0.0
+npm run pims -- types:verify ../PIMS ../PIMS/.pims/types
+```
+
+Review the collection and its [exact pins](https://github.com/thecist/pims-types/tree/v2.0.0/pins) before installing. Keep a trusted copy separately. Anyone able to replace both a pin and the corresponding download can substitute a different signed identity.
+
+`install HOST_DIR NAME@VERSION ...` accepts one or more exact versions. Paths are relative to the project directory. The CLI downloads the signed assets, verifies the package name, identity, version, API, signature and both digests, then saves each verified bundle in the collection's `downloads/`. The host checks the complete installation before the CLI activates the lock in `HOST_DIR/.pims/types`. If another download fails, earlier verified bundles may remain in the cache. The active lock stays unchanged.
+
+For a different installation directory or to prepare an offline machine, download first and use `types:install` below. The optional name limits the download to one type. For example, to fetch only Duration, append `duration` to this command.
+
+```sh
+npm run pims -- --project ../pims-types fetch:github 2.0.0
+```
+
+## Install from local files
 
 Only manifests signed for data type API 2.0.0 are accepted. The commands below assume the verified Duration and TagSet 2.0.0 downloads are present. Keep test builds under separate pins even when the package versions match. Use a fresh installation directory and retain any previous installation separately. Install the host's locked dependencies first. Pass the host checkout, the destination, then one or more independent pin and bundle pairs.
 
@@ -30,7 +52,9 @@ Compare the receipt with your trusted pins. Preserve the approved fingerprint se
 
 ## Release workflow
 
-A collection defines `names`, `scope` and CodeArtifact settings in `pims-types.json`. Build the collection with `npm test` in its own directory. The commands below use public identities and pins from that collection. The CLI keeps all release artifacts in the selected project.
+A collection defines `names` and `scope` in `pims-types.json`. The GitHub commands read `"github": "owner/repository"`. For version `X.Y.Z`, attach `NAME-X.Y.Z.tgz`, `NAME-X.Y.Z.manifest.json` and `NAME-X.Y.Z.manifest.sig` to the public `vX.Y.Z` release. Copy the exact bytes of `package.tgz`, `manifest.json` and `manifest.sig` respectively. Keep trusted pins at `pins/NAME/X.Y.Z.json` in the collection. The CLI never adopts a pin from a release asset.
+
+Build the collection with `npm test` in its own directory to run `exercise`. The commands below use public identities and pins from that collection.
 
 ```sh
 npm run pims -- --project ../pims-types verify 2.0.0 downloads
@@ -39,7 +63,7 @@ npm run pims -- --project ../pims-types exercise 2.0.0 downloads
 
 `verify` checks identity history, manifest and archive digests, version and detached signature without running package code. `exercise` additionally runs the selected package and the collection's compiled checks in Node with the invoking user's permissions. The collection provides `dist/test/checks.js` for the API 2 contract. Use it only for trusted code and pins. It requires `tar`.
 
-For an already published API 2 release, the fetch syntax is `npm run pims -- --project ../pims-types fetch:aws 2.0.0`. Registry commands require AWS CLI v2 and a signed-in profile from the collection config. Fetch uses one exact published revision and verifies all three assets before saving them under `downloads/`. The CLI never installs a new version automatically.
+CodeArtifact remains available through `npm run pims -- --project ../pims-types fetch:aws 2.0.0`. Only `fetch:aws` and `publish:aws` require AWS CLI v2 and a signed-in profile from the collection's `registry` settings. The AWS fetch selects one exact published revision and verifies all three assets before saving them under `downloads/`. The CLI never installs a new version automatically.
 
 ### Authoring and publishing
 

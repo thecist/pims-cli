@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 interface Project {
   names: string[];
   scope: string;
-  registry: {
+  github?: string;
+  registry?: {
     profile: string; region: string; domain: string; repository: string; namespace: string;
   };
 }

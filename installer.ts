@@ -3,7 +3,7 @@ import {
   existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync
 } from 'node:fs';
 import { join } from 'node:path';
-import { assets } from './shared/files.js';
+import { assetLimits, assets } from './shared/files.js';
 import { encode, type Bundle, type Pin, verifyRelease } from './shared/trust.js';
 
 const format = 'pims.types.v1';
@@ -26,11 +26,15 @@ function pinFrom(input: Pin): Pin {
   return input;
 }
 
+export function readExactPin(file: string) {
+  return pinFrom(JSON.parse(read(file, 4096).toString('utf8')));
+}
+
 function checkedBundle(pin: Pin, source: string): Bundle {
   const bundle = {
-    'manifest.json': read(join(source, 'manifest.json'), 64 * 1024),
-    'manifest.sig': read(join(source, 'manifest.sig'), 64),
-    'package.tgz': read(join(source, 'package.tgz'), 4 * 1024 * 1024)
+    'manifest.json': read(join(source, 'manifest.json'), assetLimits['manifest.json']),
+    'manifest.sig': read(join(source, 'manifest.sig'), assetLimits['manifest.sig']),
+    'package.tgz': read(join(source, 'package.tgz'), assetLimits['package.tgz'])
   };
   verifyRelease(undefined, pin, bundle);
   return bundle;
@@ -78,7 +82,7 @@ export async function install<T>(
       }
     }
     for (const [file, source] of pairs) {
-      const pin = pinFrom(JSON.parse(read(file, 4096).toString('utf8')));
+      const pin = readExactPin(file);
       const existing = pins.get(key(pin));
       if (existing && !encode(existing).equals(encode(pin))) {
         throw new Error('Cannot replace a pinned release. Publish a new version.');
