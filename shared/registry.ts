@@ -11,7 +11,7 @@ type AssetName = typeof assets[number];
 export function codeArtifact<Result>(name: Name, action: string, args: string[]): Result {
   const registry = project().registry;
   const fields = ['profile', 'region', 'domain', 'repository', 'namespace'] as const;
-  if (!fields.every(k => typeof registry?.[k] === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(registry[k]))) {
+  if (!registry || !fields.every(k => typeof registry[k] === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(registry[k]))) {
     throw new Error('Configure the registry in pims-types.json.');
   }
   const result = spawnSync('aws', [

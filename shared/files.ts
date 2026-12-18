@@ -5,6 +5,7 @@ import { verifyRelease, type Bundle, type Pin } from './trust.js';
 import { project } from './project.js';
 export type Name = string;
 export const assets = ['package.tgz', 'manifest.json', 'manifest.sig'] as const;
+export const assetLimits = { 'package.tgz': 4 * 1024 * 1024, 'manifest.json': 64 * 1024, 'manifest.sig': 64 };
 export function selectNames(target?: string): readonly Name[] {
   const { names } = project();
   if (target === undefined) return names;
@@ -13,8 +14,7 @@ export function selectNames(target?: string): readonly Name[] {
   return [name];
 }
 
-export function versionArgument(): string {
-  const version = process.argv[2];
+export function versionArgument(version = process.argv[2]): string {
   if (!version || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
     throw new Error('Supply an exact release version, e.g. 2.0.0.');
   }
