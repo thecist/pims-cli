@@ -6,6 +6,12 @@ import { selectNames, versionArgument } from './shared/files.js';
 import { fetchGitHub } from './verifier/github.js';
 
 const help = [
+  'pims standards:sign HOST_DIR PUBLIC_KEY_JSON SOURCE OUTPUT [BUNDLE DIGEST ...]',
+  'pims standards:lock HOST_DIR REQUEST OUTPUT BUNDLE DIGEST [BUNDLE DIGEST ...]',
+  'pims standards:verify HOST_DIR BUNDLE DIGEST',
+  'pims standards:check HOST_DIR BUNDLE DIGEST INSTALLATION PIN',
+  'pims standards:embed HOST_DIR BUNDLE DIGEST PACKAGE_JSON OUTPUT',
+  'pims standards:export HOST_DIR INSTALLATION PIN OUTPUT',
   'pims [--project DIR] install HOST_DIR NAME@VERSION [NAME@VERSION ...]',
   'pims [--project DIR] fetch:github VERSION [NAME]',
   'pims [--project DIR] identity init | rotate NAME | recover NAME',
@@ -26,6 +32,10 @@ async function main(args: string[]) {
   }
   const [command, ...inputs] = args;
   if (!command || command === '--help' || command === '-h') return console.log(help);
+  if (command.startsWith('standards:')) {
+    const { standards } = await import('./author/standards.js');
+    return standards(command, inputs, help);
+  }
   if (command === 'fetch:github') {
     if (inputs.length < 1 || inputs.length > 2) throw new Error(help);
     const version = versionArgument(inputs[0]);
