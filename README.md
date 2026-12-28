@@ -50,6 +50,27 @@ The installer authenticates every input, keeps existing versions and stages a so
 
 Compare the receipt with your trusted pins. Preserve the approved fingerprint separately in deployment configuration. Supply it as the last argument to `types:verify` when checking a restore. The host guide covers activation. Installing leaves the running host and existing table fields unchanged.
 
+## Portable input standards
+
+Use `node dist/cli.js` in place of `pims` below when running directly from a built checkout. Supply a trusted host checkout with standards support. All file arguments are local paths. None of these commands contacts a registry.
+
+1. Obtain the signed bundle from a publisher, mirror, or installed release. Review the digest through a trusted channel. The digest covers the canonical JSON content. A digest copied from an untrusted download offers no independent approval.
+2. Write a request such as `{"standards":["pims.text.edit@1"]}` in `request.json`. Select an individual operation by replacing the group ID with its exact ID, for example `pims.text.replace@1`.
+3. Use the commands below. Replace uppercase placeholders with the actual reviewed digests and paths. Additional imports are pairs of local files and approved bundle digests. `standards:lock` prints the resulting bundle digest. Keep that value for the next steps. Output files must be new.
+
+```text
+pims standards:verify HOST text.json SOURCE_DIGEST
+pims standards:lock HOST request.json chosen.json text.json SOURCE_DIGEST
+pims standards:check HOST chosen.json CHOSEN_DIGEST INSTALLATION PIN_JSON
+pims standards:embed HOST chosen.json CHOSEN_DIGEST STAGED_PACKAGE_JSON OUTPUT_PACKAGE_JSON
+pims standards:export HOST INSTALLATION PIN_JSON recovered.json
+```
+
+`check` uses the host sandbox to exercise a candidate against an exact installed type without changing its claim. `embed` writes a new metadata file with the verified definitions. Use that file as the staged `package.json` when packing a **new version**, then sign that exact archive and verify it before activation. The legacy `release` command builds fresh metadata from `dist/api2` and would omit these opt-ins. `export` reads the claim already present in a verified release, so an operator can recover it after the original location disappears.
+
+A standard publisher can separately run `pims standards:sign HOST PUBLIC_KEY_JSON SOURCE_JSON OUTPUT_JSON [BUNDLE DIGEST ...]` with an already provisioned Windows-protected signing key and its public `{"publicKey":"<SPKI in base64>"}` file. No signing key is required to consume standards. The source has `standards`, `operations` and `groups`. Each group names exact operations directly in `members`. Imported envelopes keep the original publisher's signature. The host validates every imported bundle and the output. Signing and publication are separate operator actions.
+
+
 ## Release workflow
 
 A collection defines `names` and `scope` in `pims-types.json`. The GitHub commands read `"github": "owner/repository"`. For version `X.Y.Z`, attach `NAME-X.Y.Z.tgz`, `NAME-X.Y.Z.manifest.json` and `NAME-X.Y.Z.manifest.sig` to the public `vX.Y.Z` release. Copy the exact bytes of `package.tgz`, `manifest.json` and `manifest.sig` respectively. Keep trusted pins at `pins/NAME/X.Y.Z.json` in the collection. The CLI never adopts a pin from a release asset.
