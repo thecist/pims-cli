@@ -49,6 +49,11 @@ export function selectStandards(standards:string[], imports:Inputs[]):Inputs {
 // the host before composition and the complete output before writing it.
 export function compileStandards(source:Source, key:KeyObject, imports:Inputs[] = []): Inputs {
   if (key.asymmetricKeyType !== 'ed25519') throw Error('Expected an Ed25519 key.');
+  for (const op of source.operations) {
+    if (op.cases.some(c=>c && typeof c==='object' && Object.hasOwn(c,'settings'))) {
+      throw Error('Choose one settings configuration for the full suite.');
+    }
+  }
   const pub = publicKey(key);
   const signed = (record:Definition['record']):Definition =>
     ({ record, signature:sign(null,encode(record),key).toString('base64') });
@@ -99,12 +104,19 @@ export async function standards(command:string, args:string[], help:string) {
     result = host.inspectStandards(bundle);
     writeFileSync(output,JSON.stringify(bundle,null,2)+'\n',{flag:'wx'});
   } else if (command === 'standards:verify' || command === 'standards:check' || command === 'standards:embed') {
-    const [path,expected,a,b] = params;
-    if (!path || !expected || params.length !== (command === 'standards:verify' ? 2 : 4)) throw Error(help);
+    const [path,expected,a,b,file] = params;
+    if (!path || !expected || (command === 'standards:verify' ? params.length!==2 : ![4,5].includes(params.length))) {
+      throw Error(help);
+    }
+    const settings = file === undefined ? undefined : read(file);
+    if (settings !== undefined && (!settings || Array.isArray(settings) || typeof settings!=='object')) {
+      throw Error('Expected a JSON object for the entire suite.');
+    }
     const bundle = pinned(path, expected);
     if (command === 'standards:check') {
       const types = await host.loadTypes(a);
-      result = host.checkStandards(types, readExactPin(b!), bundle, expected);
+      result = host.checkStandards(types, readExactPin(b!), bundle, expected, settings);
+      if (!Object.hasOwn(result,'settings')) throw Error('This host lacks fixed suite settings support.');
     } else {
       result = host.inspectStandards(bundle, expected);
       if (command === 'standards:embed') {
@@ -112,6 +124,10 @@ export async function standards(command:string, args:string[], help:string) {
         if (metadata.type !== 'module' || !metadata.name || Object.hasOwn(metadata,'pimsStandards')) {
           throw Error('Expected staged ESM package metadata without standards.');
         }
+        if (settings!==undefined && Object.hasOwn(metadata,'pimsStandardSettings')) {
+          throw Error('The package already declares suite settings.');
+        }
+        if (settings!==undefined) metadata.pimsStandardSettings=settings;
         writeFileSync(b!, JSON.stringify({...metadata,pimsStandards:bundle},null,2)+'\n',{flag:'wx'});
       }
     }
