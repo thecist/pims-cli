@@ -61,10 +61,12 @@ Use `node dist/cli.js` in place of `pims` below when running directly from a bui
 ```text
 pims standards:verify HOST text.json SOURCE_DIGEST
 pims standards:lock HOST request.json chosen.json text.json SOURCE_DIGEST
-pims standards:check HOST chosen.json CHOSEN_DIGEST INSTALLATION PIN_JSON
-pims standards:embed HOST chosen.json CHOSEN_DIGEST STAGED_PACKAGE_JSON OUTPUT_PACKAGE_JSON
+pims standards:check HOST chosen.json CHOSEN_DIGEST INSTALLATION PIN_JSON [SETTINGS_JSON]
+pims standards:embed HOST chosen.json CHOSEN_DIGEST STAGED_PACKAGE_JSON OUTPUT_PACKAGE_JSON [SETTINGS_JSON]
 pims standards:export HOST INSTALLATION PIN_JSON recovered.json
 ```
+
+The optional final argument to `check` and `embed` names a local file containing one JSON object such as `{"maxLength":200}`. Use the same file for both commands. The entire suite runs with that configuration, including every member of a group and all rejection examples. `check` prints it once as `settings`. Without a file it uses the installed package’s `pimsStandardSettings`, falling back to `{}`. `embed` stores the object in the new type package, leaving the signed definitions unchanged. An operation case with its own settings is invalid. Put tests of individual field configurations in the type’s own suite.
 
 `check` uses the host sandbox to exercise a candidate against an exact installed type without changing its claim. `embed` writes a new metadata file with the verified definitions. Use that file as the staged `package.json` when packing a **new version**, then sign that exact archive and verify it before activation. The legacy `release` command builds fresh metadata from `dist/api2` and would omit these opt-ins. `export` reads the claim already present in a verified release, so an operator can recover it after the original location disappears.
 

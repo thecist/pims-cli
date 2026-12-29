@@ -14,6 +14,9 @@ test('INPUT-05/06/07 direct imports keep the original signature and lock only se
   const source = { standards: [text, 'pims.text.delete@1'],
     operations: [op,{...op,id:'pims.text.delete@1'}], groups: [] };
   const first = compileStandards(source, original.privateKey);
+  assert.throws(()=>compileStandards({...source,operations:[
+    {...op,cases:[{settings:{}}]},source.operations[1]!
+  ]},original.privateKey),/settings/i);
   const def = first.definitions.find(d => d.record.id === text)!;
   const id = 'example.markdown.edit@1';
   const second = compileStandards({ standards: [id], operations: [],
